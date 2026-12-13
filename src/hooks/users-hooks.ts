@@ -116,6 +116,26 @@ export const useUsers = () => {
     }
   };
 
+  const userLogout = async (): Promise<void> => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      await api.post("/auth/logout");
+
+      localStorage.removeItem("username");
+    } catch (err: any) {
+      const message =
+        err?.response?.data?.message ||
+        "Erro ao tentar fazer logout";
+
+      setError(message);
+      throw new Error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const createUser = async (
     user: CreateUserData
   ): Promise<OnboardingResponse> => {
@@ -284,6 +304,7 @@ export const useUsers = () => {
     users,
     createUser,
     userLogin,
+    userLogout,
     verifyUserEmail,
     resendVerificationCode,
     saveAddress,
