@@ -1,115 +1,129 @@
+import { useEffect, useState } from "react";
+
 import { CreateEventCard } from "@/components/custom-components/CreateEventCard";
 import { EventCard } from "@/components/custom-components/EventCard";
-import { UserHeaderBar } from "@/components/custom-components/UserHeaderBar";
 import { AppSidebar } from "@/components/custom-components/UserSideBar";
+
 import { Button } from "@/components/ui/button";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import {
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+
 import { useEvents } from "@/hooks/events-hooks";
 import { getFirstName } from "@/utils/manipulateNames";
+
 import { SquarePen } from "lucide-react";
-import { useState, useEffect } from "react";
 
-export function UserPage({ children }: { children: React.ReactNode }) {
-
+export function UserPage({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { events, getEvents } = useEvents();
-  const [userName, setUserName] = useState<string>("");
+
+  const [userName, setUserName] = useState("");
   const [sideBarOption, setSideBarOption] = useState(0);
   const [showCreateEventCard, setShowCreateEventCard] = useState(false);
 
   useEffect(() => {
     const storedName = localStorage.getItem("username");
+
     if (storedName) {
       setUserName(storedName);
     } else {
-      console.warn("Nenhum nome de usuário encontrado na localStorage");
+      console.warn(
+        "Nenhum nome de usuário encontrado na localStorage"
+      );
     }
   }, []);
 
   useEffect(() => {
-    getEvents()
-  }, [])
+    getEvents();
+  }, []);
 
   const firstName = getFirstName(userName);
 
   function handleMenuClick(option: number) {
     setSideBarOption(option);
+
     if (option === 1) {
       setShowCreateEventCard(false);
     }
   }
 
   return (
-    <>
+    <SidebarProvider className="min-h-svh w-full">
+      <AppSidebar
+        onMenuClick={handleMenuClick}
+        activeOption={sideBarOption}
+      />
 
-      <div className="flex flex-row min-h-screen">
-        <SidebarProvider >
-          <AppSidebar
-            onMenuClick={handleMenuClick}
-            activeOption={sideBarOption}
-          />
+      <main className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+        {/* Cabeçalho do conteúdo */}
+        <header className="flex h-14 shrink-0 items-center px-4">
           <SidebarTrigger className="hover:cursor-pointer" />
-          <div className="flex flex-col w-full overflow-x-hidden">
-            <UserHeaderBar />
-            <div className="flex flex-col flex-1 p-8">
-              {children}
+        </header>
 
-              {sideBarOption === 0 && (
-                <div className="flex flex-col items-center justify-start w-full h-full">
-                  <img
-                    src="/assets/christmas.png"
-                    alt="imagem cristã"
-                    className="w-[300px] h-[300px] mb-4"
-                  />
-                  <h1
-                    className="text-2xl text-center font-normal">
-                    Olá {firstName}, seja bem-vindo ao site de eventos da Renovação Carismática Católica da Paraíba!
-                  </h1>
+        {/* Conteúdo principal */}
+        <div className="flex flex-1 flex-col p-4 sm:p-6 lg:p-8">
+          {children}
+
+          {sideBarOption === 0 && (
+            <div className="flex h-full w-full flex-col items-center justify-start">
+              <h1 className="text-center text-2xl font-normal">
+                Olá {firstName}, seja bem-vindo ao site de
+                eventos da Renovação Carismática Católica da
+                Paraíba!
+              </h1>
+            </div>
+          )}
+
+          {sideBarOption === 1 && (
+            <div className="flex h-full w-full flex-col items-center justify-start gap-2">
+              {showCreateEventCard ? (
+                <div className="flex w-full justify-center">
+                  <CreateEventCard />
                 </div>
-              )}
+              ) : (
+                <>
+                  <div className="flex w-full justify-end">
+                    <Button
+                      className="w-full cursor-pointer bg-green-600 hover:bg-green-700 sm:w-48"
+                      onClick={() =>
+                        setShowCreateEventCard(true)
+                      }
+                    >
+                      <SquarePen />
+                      Criar evento
+                    </Button>
+                  </div>
 
-              {sideBarOption === 1 && (
-                <div className="flex flex-col items-center justify-start gap-2 w-full h-full">
-                  {showCreateEventCard ? (
-                    <div className="flex justify-center w-full">
-                      <CreateEventCard />
+                  {events.length > 0 ? (
+                    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                      {events.map((event) => (
+                        <EventCard
+                          key={event.id}
+                          event={event}
+                          onDeleted={() => getEvents()}
+                          onUpdated={() => getEvents()}
+                        />
+                      ))}
                     </div>
                   ) : (
-                    <>
-                      <div className="flex justify-end w-full">
-                        <Button
-                          className="bg-green-600 w-48 hover:bg-green-700 hover:cursor-pointer
-                        onclick:justify-center"
-                          onClick={() => setShowCreateEventCard(true)}>
-                          <SquarePen />
-                          Criar evento
-                        </Button>
-                      </div>
-                      {events.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-                          {events.map((event) => (
-                            <EventCard
-                              key={event.id}
-                              event={event}
-                              onDeleted={() => getEvents()}
-                              onUpdated={() => getEvents()}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="flex justify-center w-full text-center mt-8 text-gray-600">
-                          <p>
-                            No momento não há nenhum evento cadastrado.
-                          </p>
-                        </div>
-                      )}
-                    </>
+                    <div className="mt-8 flex w-full justify-center text-center text-gray-600">
+                      <p>
+                        No momento não há nenhum evento
+                        cadastrado.
+                      </p>
+                    </div>
                   )}
-                </div>
+                </>
               )}
             </div>
-          </div>
-        </SidebarProvider>
-      </div>
-    </>
+          )}
+        </div>
+      </main>
+    </SidebarProvider>
   );
 }
